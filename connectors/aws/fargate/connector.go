@@ -27,7 +27,7 @@ func New(reader io.Reader, spotReaders ...io.Reader) *Connector {
 	c := &Connector{
 		reader: reader,
 		client: &http.Client{
-			Timeout: 120 * time.Second,
+			Timeout: 10 * time.Minute,
 		},
 	}
 
