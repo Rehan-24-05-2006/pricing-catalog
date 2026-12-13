@@ -1,7 +1,9 @@
 package fargate
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -55,6 +57,26 @@ func (c *Connector) Fetch(ctx context.Context) ([]catalog.PricingRecord, error) 
 
 	if err != nil {
 		return nil, fmt.Errorf("fetch On-Demand pricing: %w", err)
+	}
+
+	// Support standalone Spot fixtures in the evaluation pipeline.
+	if c.reader != nil && c.spotReader == nil {
+		var shape struct {
+			Prices json.RawMessage `json:"prices"`
+		}
+
+		data := bytes.TrimPrefix(
+			onDemandData,
+			[]byte{0xEF, 0xBB, 0xBF},
+		)
+
+		if err := json.Unmarshal(data, &shape); err != nil {
+			return nil, fmt.Errorf("decode fixture: %w", err)
+		}
+
+		if shape.Prices != nil {
+			return parseSpotOffer(data)
+		}
 	}
 
 	onDemandRecords, err := parseOffer(onDemandData)

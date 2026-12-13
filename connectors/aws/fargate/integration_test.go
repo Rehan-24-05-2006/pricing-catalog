@@ -101,3 +101,30 @@ func TestCombinedConnectorRejectsInvalidSpot(t *testing.T) {
 		t.Fatal("connector must not return partial records")
 	}
 }
+
+func TestStandaloneSpotContract(t *testing.T) {
+	data, err := os.ReadFile("testdata/spot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	records := testkit.AssertConnectorContract(
+		t,
+		func() connector.Connector {
+			return New(bytes.NewReader(data))
+		},
+	)
+
+	if len(records) == 0 {
+		t.Fatal("expected Spot records")
+	}
+
+	for _, record := range records {
+		if record.PurchaseModel != "spot" {
+			t.Fatalf(
+				"unexpected purchase model: %s",
+				record.PurchaseModel,
+			)
+		}
+	}
+}
